@@ -12,3 +12,4 @@ htmlcov/
 *.pyd
 *.pdb
 .ruff_cache/
+Session Handoff Summary.md
