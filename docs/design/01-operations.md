@@ -111,6 +111,11 @@ Nodes without embeddings (`embedding=None`) get similarity score `0.0`.
 
 ## E — Integration with nodus-memory
 
+> **No longer true.** This section describes a nodus-memory tree that was never
+> published (nodus-memory commit `27f95e2`). The published nodus-memory has no
+> `ScoreTracker`, `recall_similar()` or `recall_all()`, and does not import this
+> package. The table is kept as the original design.
+
 When `nodus-native-memory-engine` is installed:
 
 | nodus-memory function | Uses native |

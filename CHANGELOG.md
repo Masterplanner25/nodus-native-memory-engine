@@ -50,6 +50,10 @@ Versioning: [Semantic Versioning](https://semver.org)
 - `nodus_memory.scoring.ScoreTracker.batch_weights()` added (native batch path)
 - Integration is transparent: nodus-memory tests pass unchanged
 
+  This integration was in a nodus-memory tree that was never published (commit
+  `27f95e2` there). The published nodus-memory 0.1.0 does not import this package,
+  and no other first-party package does.
+
 **Quality**
 
 - 76 tests; native and fallback results verified to match within 1e-10
@@ -67,3 +71,6 @@ Versioning: [Semantic Versioning](https://semver.org)
 - **D6** — No numpy/BLAS; pure Rust stdlib math only
 - **D7** — Native results must match Python within 1e-10
 - **D8** — max_depth = max number of nodes (not steps)
+
+[0.1.1]: https://github.com/Masterplanner25/nodus-native-memory-engine/releases/tag/v0.1.1
+[0.1.0]: https://pypi.org/project/nodus-native-memory-engine/0.1.0/

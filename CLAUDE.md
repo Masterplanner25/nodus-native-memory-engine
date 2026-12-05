@@ -19,9 +19,9 @@ How it relates to Nodus (the language lives at `C:\dev\Coding Language`, repo
   language repo): nodus-lang's Gate 10a runs this suite, because
   `tests/test_invariants.py` imports `nodus.vm.vm` for its no-new-opcodes check.
 - **No first-party code imports it today** (checked 2026-12-05: nodus-lang,
-  nodus-memory, nodus-sdk, nodus-mcp, nodus-mcp-server, Infinity Claw). Its CHANGELOG 0.1.0 describes nodus-memory
-  auto-using it; that integration was in an older nodus-memory tree and is gone from
-  the current one.
+  nodus-memory, nodus-sdk, nodus-mcp, nodus-mcp-server, Infinity Claw). Its CHANGELOG 0.1.0 and `docs/design/01-operations.md`
+  § E describe nodus-memory auto-using it; that integration was in an older,
+  unpublished nodus-memory tree, and both now say so.
 - Notes in the language repo: `docs/ecosystem/COMPANION_REPOS.md`
   § nodus-native-memory-engine, and `docs/AGENT_EXPERIENCE.md` EXP-003 and EXP-015.
 
@@ -39,8 +39,7 @@ run is the only check before merge. `ruff check .` is not clean today.
 
 **The suite requires the native extension.** `TestNativeExtensionLoaded` in
 `tests/test_invariants.py` asserts `is_native()` and fails without it. The rest of the
-suite passes on the fallback. (`CONTRIBUTING.md` says the tests pass with
-`is_native()` False; they do not, three fail.)
+suite passes on the fallback.
 
 To rebuild the extension after changing `src/lib.rs` (Rust, cargo and maturin are
 installed; maturin is in the `.venv`):

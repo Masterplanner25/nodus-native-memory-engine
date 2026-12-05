@@ -3,8 +3,8 @@
 ## Setup
 
 This package has both a Rust extension (`src/lib.rs`) and a pure Python
-fallback (`nodus_native_memory_engine/__init__.py`). Tests run against
-whichever is installed.
+fallback (`nodus_native_memory_engine/__init__.py`). The test suite requires
+the compiled extension (see below).
 
 ### With Rust extension (full dev)
 
@@ -15,20 +15,23 @@ cd nodus-native-memory-engine
 # Build Rust extension
 maturin develop --release
 
+# Test dependencies (there is no `dev` extra)
+pip install pytest "nodus-lang>=4.0.0"
+
 # Run tests
 pytest tests/ -q
 ```
 
 Requires: Rust 1.93.1+, maturin 1.12.6+.
 
-### Pure Python only (no Rust build)
+### Without the Rust extension
 
-```bash
-pip install -e ".[dev]"
-pytest tests/ -q
-```
-
-Tests pass against the pure Python fallback — `is_native()` returns `False`.
+There is no pure-Python install path: maturin is the build backend, so
+`pip install -e .` compiles the extension too. If the extension is present but
+cannot be imported, the package falls back to Python and `is_native()` returns
+`False`; in that state the three tests in `TestNativeExtensionLoaded`
+(`tests/test_invariants.py`) fail and the rest pass. Without `nodus-lang`
+installed, `TestNoNewOpcodes` is skipped.
 
 ## Code style
 
@@ -46,7 +49,7 @@ Tests pass against the pure Python fallback — `is_native()` returns `False`.
 | `test_scoring.py` | compute_weight, batch_compute_weights, argsort_by_weight |
 | `test_traversal.py` | traverse_chain, would_create_cycle |
 | `test_ranking.py` | rank_by_similarity, rank_blended |
-| `test_invariants.py` | API contract assertions; is_native() behaviour |
+| `test_invariants.py` | API contract assertions; native extension loaded; native and Python results agree; no new nodus-lang opcodes |
 
 ## Submitting changes
 
