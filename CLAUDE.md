@@ -1,0 +1,124 @@
+# nodus-native-memory-engine — Claude instructions
+
+## What this is, and where it sits
+
+A PyO3/Maturin Rust extension for memory hot paths: cosine similarity (single and
+batch), node weights, argsort, causal-chain traversal and cycle checks, and ranking
+(`rank_by_similarity`, `rank_blended`). Every operation has a **pure-Python
+fallback** in `nodus_native_memory_engine/__init__.py`; `is_native()` says which path
+is active. The Rust lives in `src/lib.rs` and builds to
+`nodus_native_memory_engine/_core.cp311-win_amd64.pyd`. Published to **PyPI** as
+`nodus-native-memory-engine`.
+
+How it relates to Nodus (the language lives at `C:\dev\Coding Language`, repo
+`Masterplanner25/Nodus`):
+
+- No runtime dependency on `nodus-lang`; the `nodus` extra declares
+  `nodus-lang>=4.0.0`, uncapped.
+- It is a **registered dependent** (`tools/nodus_lang_dependents.json` in the
+  language repo): nodus-lang's Gate 10a runs this suite, because
+  `tests/test_invariants.py` imports `nodus.vm.vm` for its no-new-opcodes check.
+- **No first-party code imports it today** (checked 2026-12-05: nodus-lang,
+  nodus-memory, nodus-sdk, nodus-mcp, nodus-mcp-server, Infinity Claw). Its CHANGELOG 0.1.0 describes nodus-memory
+  auto-using it; that integration was in an older nodus-memory tree and is gone from
+  the current one.
+- Notes in the language repo: `docs/ecosystem/COMPANION_REPOS.md`
+  § nodus-native-memory-engine, and `docs/AGENT_EXPERIENCE.md` EXP-003 and EXP-015.
+
+## Running and testing
+
+```powershell
+cd C:\dev\nodus-native-memory-engine
+PYTHONPATH="C:/dev/Coding Language/src" "C:/dev/Coding Language/.venv/Scripts/python.exe" -m pytest -q
+& "C:/dev/Coding Language/.venv/Scripts/python.exe" -m ruff check .
+```
+
+The language repo's `.venv` has this package installed editable, so the suite runs
+against the `.pyd` already in the checkout. **There is no CI in this repo**; a local
+run is the only check before merge. `ruff check .` is not clean today.
+
+**The suite requires the native extension.** `TestNativeExtensionLoaded` in
+`tests/test_invariants.py` asserts `is_native()` and fails without it. The rest of the
+suite passes on the fallback. (`CONTRIBUTING.md` says the tests pass with
+`is_native()` False; they do not, three fail.)
+
+To rebuild the extension after changing `src/lib.rs` (Rust, cargo and maturin are
+installed; maturin is in the `.venv`):
+
+```powershell
+$env:VIRTUAL_ENV = "C:/dev/Coding Language/.venv"; & "C:/dev/Coding Language/.venv/Scripts/maturin.exe" develop --release
+```
+
+## Windows Application Control (this machine)
+
+**A new or rebuilt `.pyd` can be blocked**, and so can an unchanged one:
+
+```
+ImportError: DLL load failed while importing _core: An Application Control policy has blocked this file.
+```
+
+At the nodus-lang 6.0.2 cut (2026-11-29) the June `.pyd` that had loaded the day
+before was refused, and Gate 10a failed exactly the three `TestNativeExtensionLoaded`
+tests (EXP-015). To tell a machine problem from a code problem, import the extension
+without nodus-lang on the path:
+
+```powershell
+cd C:\dev\nodus-native-memory-engine
+& "C:/dev/Coding Language/.venv/Scripts/python.exe" -I -c "import nodus_native_memory_engine._core"
+```
+
+If that fails the same way, the cause is the policy. Report it; do not skip or weaken
+the native tests to get a green run. Before running `maturin develop`, expect that the
+rebuilt file may not load.
+
+## Rules
+
+- **Every operation needs both implementations**, Rust in `src/lib.rs` and Python in
+  `__init__.py`, and the tests check they agree (within 1e-10).
+- **The no-new-opcodes test asserts this package leaves nodus-lang's opcode set
+  alone**, not nodus-lang's `BYTECODE_VERSION`. It used to pin `== 4`, which this
+  package cannot change, and nodus-lang 5.17.0 turned it red (PR #4).
+- **Only a `cp311-win_amd64` wheel has ever been published** (open issues #1 and #3,
+  duplicates of each other). The package cannot be installed on Linux, macOS, or
+  Windows with any Python but 3.11, even though the fallback would work everywhere.
+  Keep that in mind before calling a release "available".
+
+## Version: five places, two numbers
+
+- `pyproject.toml` `version =` and `__version__` in
+  `nodus_native_memory_engine/__init__.py` are the package version (0.1.1).
+  `tests/test_invariants.py` checks `__version__` against the installed metadata.
+- `Cargo.toml` `version =`, the literal `m.add("__version__", "0.1.0")` in
+  `src/lib.rs`, and `test_core_version` in `tests/test_invariants.py` are the Rust
+  core's version, still `0.1.0`. maturin takes the wheel's version from
+  `pyproject.toml`, so these did not move at 0.1.1.
+
+Decide deliberately whether a release bumps the core's number too, and change all
+three of its places together if it does.
+
+## Release
+
+1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] - date`; bump the version places.
+2. Run the suite with the native extension loaded. PR to `main` and merge it.
+3. From a clean tree, clear `dist/` (it holds the 0.1.1 wheel), then build with
+   `maturin build --release --out dist`. This produces a wheel for this machine's
+   platform and Python only (see the rule above).
+4. `python -m twine check dist/*`, then `python -m twine upload dist/*` (account-scoped
+   token in `~/.pypirc`). **Never write a token into any file in any repo.**
+5. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds.
+6. `pip install nodus-native-memory-engine==X.Y.Z` in a fresh venv to confirm. A fresh
+   venv on this machine may have its native DLLs blocked (EXP-003): check
+   `is_native()` before trusting the result. PyPI's JSON API and simple index lag for
+   minutes after an upload; that is not a failed upload.
+
+## Repo mechanics
+
+- **Default branch is `main`**; it requires a PR. Branch, PR, the user merges.
+- Commit with the `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>`
+  trailer.
+- A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge,
+  even after "not". Only use them for issues the change resolves.
+- `CHANGELOG.md` entries go in `[Unreleased]` in the same PR as the change.
+- `target/`, `*.pyd` and `*.pdb` are gitignored; never commit a build product.
+- `Session Handoff Summary.md` at the root is gitignored: local notes on where work
+  stopped, never committed.
