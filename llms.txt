@@ -8,12 +8,12 @@
 
 ## Status
 
-v0.1.0 — prepared, not yet published. All GitHub repos aligned at github.com/Masterplanner25.
+v0.1.1 — published on PyPI: https://pypi.org/project/nodus-native-memory-engine/ . Only a cp311-win_amd64 wheel is published (no sdist): pip install works on Windows x64 with CPython 3.11 only; elsewhere build from source with maturin.
 
 ## Install
 
 ```
-pip install nodus-native-memory-engine  # once published
+pip install nodus-native-memory-engine
 pip install -e . --no-deps  # dev install
 ```
 
