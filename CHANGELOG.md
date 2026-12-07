@@ -5,6 +5,16 @@ Versioning: [Semantic Versioning](https://semver.org)
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] — 2026-12-06
+
+**The first release that installs beyond Windows/CPython 3.11, and a minor** because
+two fixes change what callers get (#8: `traverse_chain(max_depth=0)` returns `[]`;
+#9: invalid input raises `TypeError`/`ValueError` on both paths, never
+`OverflowError`). It also moves to PyO3 0.29.3, clearing three published advisories
+(#11), and is the first release built entirely in CI.
+
 ### Added
 
 - **Wheels for Linux, macOS and Windows, on every Python 3.11+** (#1). 0.1.0 and
@@ -120,5 +130,6 @@ Versioning: [Semantic Versioning](https://semver.org)
 - **D7** — Native results must match Python within 1e-10
 - **D8** — max_depth = max number of nodes (not steps)
 
+[0.2.0]: https://github.com/Masterplanner25/nodus-native-memory-engine/releases/tag/v0.2.0
 [0.1.1]: https://github.com/Masterplanner25/nodus-native-memory-engine/releases/tag/v0.1.1
 [0.1.0]: https://pypi.org/project/nodus-native-memory-engine/0.1.0/

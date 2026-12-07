@@ -8,7 +8,7 @@
 
 ## Status
 
-v0.1.1 — published on PyPI: https://pypi.org/project/nodus-native-memory-engine/ . Only a cp311-win_amd64 wheel is published (no sdist): pip install works on Windows x64 with CPython 3.11 only; elsewhere build from source with maturin.
+v0.2.0 — published on PyPI: https://pypi.org/project/nodus-native-memory-engine/ . abi3 wheels for Linux x86_64/aarch64, macOS x86_64/arm64 and Windows x64 (any CPython >= 3.11), plus an sdist. 0.1.x shipped a Windows/CPython 3.11 wheel only.
 
 ## Install
 
