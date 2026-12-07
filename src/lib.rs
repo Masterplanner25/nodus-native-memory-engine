@@ -218,6 +218,10 @@ fn rank_by_similarity(
     Ok(scored.into_iter().take(top_k).map(|(_, id)| id).collect())
 }
 
+/// One `rank_blended` node: (id, impact_score, usage_count, success_count,
+/// failure_count, embedding_or_none). An alias, so the signature stays readable.
+type BlendedNode = (String, f64, u64, u64, u64, Option<Vec<f64>>);
+
 /// Combined scoring pipeline: for each node, compute a blended score from
 /// cosine similarity (if embedding provided) and weight, then return top-k IDs.
 ///
@@ -226,7 +230,7 @@ fn rank_by_similarity(
 /// sim_weight: blending factor [0.0, 1.0] — 1.0 = similarity only, 0.0 = weight only
 #[pyfunction]
 fn rank_blended(
-    nodes: Vec<(String, f64, u64, u64, u64, Option<Vec<f64>>)>,
+    nodes: Vec<BlendedNode>,
     query: Vec<f64>,
     sim_weight: f64,
     top_k: usize,
