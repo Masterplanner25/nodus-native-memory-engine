@@ -30,12 +30,17 @@ jobs:
       # The runner image ships rustup; use the current stable toolchain.
       - name: Rust toolchain
         run: |
-          rustup toolchain install stable --profile minimal --component rustfmt
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
           rustc --version
 
       - name: cargo fmt --check
         run: cargo fmt --check
+
+      # Lints the extension, including what PyO3's macros generate. A finding is a
+      # failure: fix it, or allow that lint where it is, with a reason.
+      - name: cargo clippy -D warnings
+        run: cargo clippy --release --all-targets -- -D warnings
 
       # maturin is the build backend, so an editable install compiles src/lib.rs.
       # The [nodus] extra brings nodus-lang for the no-new-opcodes invariant.
