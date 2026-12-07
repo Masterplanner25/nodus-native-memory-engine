@@ -99,10 +99,14 @@ rebuilt file may not load.
 - **The no-new-opcodes test asserts this package leaves nodus-lang's opcode set
   alone**, not nodus-lang's `BYTECODE_VERSION`. It used to pin `== 4`, which this
   package cannot change, and nodus-lang 5.17.0 turned it red (PR #4).
-- **Only a `cp311-win_amd64` wheel has ever been published** (open issues #1 and #3,
-  duplicates of each other). The package cannot be installed on Linux, macOS, or
-  Windows with any Python but 3.11, even though the fallback would work everywhere.
-  Keep that in mind before calling a release "available".
+- **Release wheels come from `.github/workflows/wheels.yml`, never from this machine**
+  (#1). PyO3's `abi3-py311` feature makes one wheel per platform serve every CPython
+  >= 3.11: Linux x86_64 and aarch64 (manylinux2014), macOS x86_64 and arm64, Windows
+  x64, plus the sdist. The workflow tests each wheel on its platform under 3.11 and
+  3.13 (the macOS x86_64 one is cross-built and only `twine check`ed) and checks all
+  six files are present. 0.1.0 and 0.1.1 shipped a `cp311-win_amd64` wheel only, so
+  they install nowhere else. Runner labels go stale: `macos-14` stopped being
+  supported, and the workflow uses `macos-latest`.
 
 ## Version: one place, `Cargo.toml`
 
@@ -121,12 +125,16 @@ bump `test_core_version` fails locally until the extension is rebuilt; CI rebuil
 1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] - date`; bump `version` in `Cargo.toml`
    (and `Cargo.lock`, which cargo updates on the next build).
 2. Run the suite with the native extension loaded. PR to `main` and merge it.
-3. From a clean tree, clear `dist/` (it holds the 0.1.1 wheel), then build with
-   `maturin build --release --out dist`. This produces a wheel for this machine's
-   platform and Python only (see the rule above).
-4. `python -m twine check dist/*`, then `python -m twine upload dist/*` (account-scoped
-   token in `~/.pypirc`). **Never write a token into any file in any repo.**
-5. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds.
+3. Tag the merge commit `vX.Y.Z` and push the tag. That runs the Wheels workflow;
+   wait until every job is green.
+4. Download its six files into an empty directory:
+   `gh run download <run-id> --dir dist` (the artifacts land in per-platform
+   folders; move the `.whl` and `.tar.gz` files up into `dist/`). Do not build
+   locally: a wheel from this machine covers one platform only.
+5. `python -m twine check dist/*`, then `python -m twine upload dist/*` (account-scoped
+   token in `~/.pypirc`). **Never write a token into any file in any repo.** Create
+   the GitHub release from the tag, with the same files, **only after** the upload
+   succeeds.
 6. `pip install nodus-native-memory-engine==X.Y.Z` in a fresh venv to confirm. A fresh
    venv on this machine may have its native DLLs blocked (EXP-003): check
    `is_native()` before trusting the result. PyPI's JSON API and simple index lag for

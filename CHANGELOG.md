@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning](https://semver.org)
 
 ### Added
 
+- **Wheels for Linux, macOS and Windows, on every Python 3.11+** (#1). 0.1.0 and
+  0.1.1 published one `cp311-win_amd64` wheel and no sdist, so they installed
+  nowhere else. The extension now builds with PyO3's `abi3-py311`, so one wheel per
+  platform serves every CPython >= 3.11, and `.github/workflows/wheels.yml` builds
+  them: Linux x86_64 and aarch64 (manylinux2014), macOS x86_64 and arm64, Windows
+  x64, plus an sdist. Each wheel is tested on its platform under 3.11 and 3.13.
 - **`py.typed`, and a type stub for the compiled extension** (`_core.pyi`). mypy is
   clean on the package; CI runs it and checks the wheel ships both files. The
   package's `__init__` imports `_core` relatively, which mypy needs to resolve it.

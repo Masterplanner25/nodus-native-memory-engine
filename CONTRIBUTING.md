@@ -70,3 +70,7 @@ maintainer's.
    3.12 and 3.13, the fallback with the extension hidden, and a maturin wheel that
    must load natively. The PR can merge only when `test` passes and the branch is up
    to date with `main`. Use "Update branch" on the PR if it falls behind.
+6. A PR that touches `Cargo.toml`, `Cargo.lock`, `src/`, `pyproject.toml` or the wheel
+   workflow also runs `.github/workflows/wheels.yml`, which builds the five release
+   wheels and the sdist and tests each wheel on its platform. It is not a required
+   check, but a red run there means the next release cannot ship.
