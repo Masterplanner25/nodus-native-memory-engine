@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import math
-import pytest
 from nodus_native_memory_engine import (
     compute_weight,
     batch_compute_weights,
@@ -83,6 +82,9 @@ class TestArgsortByWeight:
         weights = batch_compute_weights(nodes)
         assert indices[0] == 1  # highest first
         assert indices[-1] == 0  # lowest last
+        # The order is the weights' order, not just these three positions.
+        ordered = [weights[i] for i in indices]
+        assert ordered == sorted(weights, reverse=True)
 
     def test_all_zero_usage_stable(self):
         nodes = [(1.0, 0, 0, 0), (1.0, 0, 0, 0)]

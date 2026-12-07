@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # `test` is the required status check on `main` (branch protection). Rename
+  # the job and the protection rule has to change with it, or every PR waits
+  # forever on a check that never reports.
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # actions/checkout v4.3.1
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5.6.0
+        with:
+          # Every version the classifiers in pyproject.toml claim. The last one
+          # listed becomes `python`: 3.11, the requires-python floor, which the
+          # build and wheel steps below use. One job on purpose: a matrix would
+          # rename the check to `test (3.11)` and so on.
+          python-version: |
+            3.13
+            3.12
+            3.11
+
+      # The runner image ships rustup; use the current stable toolchain.
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt
+          rustup default stable
+          rustc --version
+
+      - name: cargo fmt --check
+        run: cargo fmt --check
+
+      # maturin is the build backend, so an editable install compiles src/lib.rs.
+      # The [nodus] extra brings nodus-lang for the no-new-opcodes invariant.
+      - name: Install (builds the Rust extension)
+        run: python -m pip install -e ".[nodus]" pytest ruff==0.17.6
+
+      - name: Ruff
+        run: python -m ruff check .
+
+      # TestNativeExtensionLoaded requires the compiled extension, so this run
+      # is on the native path; the parity tests compare it with the fallback.
+      - name: Pytest (3.11), native
+        run: python -m pytest -q
+
+      - name: Pytest (3.12, 3.13), native
+        run: |
+          for v in 3.12 3.13; do
+            python$v -m pip install --quiet -e ".[nodus]" pytest
+            python$v -m pytest -q
+          done
+
+      # The pure-Python fallback is what runs wherever the extension cannot
+      # load; check every public function still works with the extension hidden.
+      - name: Fallback path, extension hidden
+        run: |
+          python -c "
+          import sys
+          sys.modules['nodus_native_memory_engine._core'] = None
+          import nodus_native_memory_engine as e
+          assert not e.is_native(), 'the extension loaded although hidden'
+          assert abs(e.cosine_similarity([1.0, 0.0], [1.0, 0.0]) - 1.0) < 1e-12
+          assert e.batch_cosine_similarity([1.0, 0.0], [[1.0, 0.0], [0.0, 1.0]]) == [1.0, 0.0]
+          assert e.compute_weight(1.0, 0, 0, 0) == 0.0
+          assert len(e.batch_compute_weights([(1.0, 10, 8, 2)])) == 1
+          assert e.argsort_by_weight([(1.0, 1, 0, 0), (1.0, 100, 90, 10)]) == [1, 0]
+          m = {'root': None, 'leaf': 'root'}
+          assert e.traverse_chain(m, 'leaf', 10)
+          assert e.would_create_cycle(m, 'root', 'leaf') is True
+          print('fallback ok')
+          "
+
+      # Build the wheel with maturin, as a release does, and check it installs
+      # and loads the native extension outside the checkout.
+      - name: Build and check the distribution
+        run: |
+          python -m pip install --quiet maturin twine
+          maturin build --release --out dist --interpreter python3.11
+          maturin sdist --out dist
+          python -m twine check dist/*
+
+      - name: Installed wheel smoke test
+        run: |
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/python -m pip install --quiet dist/*.whl
+          cd /tmp
+          /tmp/wheel-venv/bin/python -c "
+          import nodus_native_memory_engine as e
+          assert '/tmp/wheel-venv/' in e.__file__, e.__file__
+          assert e.is_native(), 'the wheel did not load its native extension'
+          assert abs(e.cosine_similarity([0.1, 0.2], [0.1, 0.2]) - 1.0) < 1e-12
+          print('ok', e.__version__, e.__file__)
+          "
