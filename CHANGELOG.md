@@ -29,6 +29,15 @@ Versioning: [Semantic Versioning](https://semver.org)
   Python fallback pushed the start node before checking, so depth 0 returned one
   node. **Not additive:** a caller passing 0 now gets an empty chain. Negative depths
   are part of #9.
+- **The Rust and Python paths raise the same exception for invalid input** (#9).
+  The Rust signatures take unsigned integers, so a negative count, depth or `top_k`
+  raised `OverflowError` natively, while the fallback raised `ValueError` ("math
+  domain error"), returned a value (negative `success_count`/`failure_count`), or
+  returned `[start]` / `[]` (negative `max_depth` / `top_k`); a float count was
+  `TypeError` natively and accepted by the fallback. Now, on both paths, a non-int
+  count is `TypeError` and a negative one is `ValueError`, naming the argument where
+  it is a scalar. **Not additive:** code catching `OverflowError` sees `ValueError`,
+  and the fallback now refuses inputs it used to compute with.
 
 ## [0.1.1] — 2026-08-17
 

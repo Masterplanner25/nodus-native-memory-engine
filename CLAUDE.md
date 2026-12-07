@@ -86,6 +86,13 @@ rebuilt file may not load.
 
 - **Every operation needs both implementations**, Rust in `src/lib.rs` and Python in
   `__init__.py`, and the tests check they agree (within 1e-10).
+- **Both paths agree on invalid input too** (#9): a non-int count, depth or `top_k`
+  is `TypeError`, a negative one `ValueError`, on either path. Scalars are checked
+  in the public wrappers before routing (`_require_count`); the Python fallback
+  checks each node's counts in `_py_compute_weight`; a native `OverflowError` from a
+  batch is re-raised as `ValueError`. Do not add a per-element check to a native
+  batch path: it would cost the speed the extension exists for. A new operation
+  joins `_INVALID` in `tests/test_invariants.py`, which runs each case on both paths.
 - **The no-new-opcodes test asserts this package leaves nodus-lang's opcode set
   alone**, not nodus-lang's `BYTECODE_VERSION`. It used to pin `== 4`, which this
   package cannot change, and nodus-lang 5.17.0 turned it red (PR #4).
