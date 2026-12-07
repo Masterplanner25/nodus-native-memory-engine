@@ -94,22 +94,22 @@ rebuilt file may not load.
   Windows with any Python but 3.11, even though the fallback would work everywhere.
   Keep that in mind before calling a release "available".
 
-## Version: five places, two numbers
+## Version: one place, `Cargo.toml`
 
-- `pyproject.toml` `version =` and `__version__` in
-  `nodus_native_memory_engine/__init__.py` are the package version (0.1.1).
-  `tests/test_invariants.py` checks `__version__` against the installed metadata.
-- `Cargo.toml` `version =`, the literal `m.add("__version__", "0.1.0")` in
-  `src/lib.rs`, and `test_core_version` in `tests/test_invariants.py` are the Rust
-  core's version, still `0.1.0`. maturin takes the wheel's version from
-  `pyproject.toml`, so these did not move at 0.1.1.
+Since #7 the version is written once, in `Cargo.toml` (`version =`). `pyproject.toml`
+declares `dynamic = ["version"]`, so maturin takes it from there; `src/lib.rs` reports
+it with `env!("CARGO_PKG_VERSION")`; `__init__.__version__` reads the installed
+metadata. `tests/test_invariants.py` checks `_core.__version__` and `__version__`
+against the metadata, and fails if any of the three files writes a version literal.
 
-Decide deliberately whether a release bumps the core's number too, and change all
-three of its places together if it does.
+Until 0.1.1 they were two numbers in five places, and the core said 0.1.0 while the
+package was 0.1.1. **A local `.pyd` keeps the version it was built with**, so after a
+bump `test_core_version` fails locally until the extension is rebuilt; CI rebuilds.
 
 ## Release
 
-1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] - date`; bump the version places.
+1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] - date`; bump `version` in `Cargo.toml`
+   (and `Cargo.lock`, which cargo updates on the next build).
 2. Run the suite with the native extension loaded. PR to `main` and merge it.
 3. From a clean tree, clear `dist/` (it holds the 0.1.1 wheel), then build with
    `maturin build --release --out dist`. This produces a wheel for this machine's

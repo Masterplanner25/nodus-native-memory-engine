@@ -19,9 +19,15 @@ is_native()                                    True if Rust extension is loaded
 from __future__ import annotations
 
 import math
+from importlib.metadata import PackageNotFoundError, version as _dist_version
 from typing import Optional
 
-__version__ = "0.1.1"
+# #7: read from the installed metadata, which maturin takes from Cargo.toml, so
+# there is no second literal to forget at release.
+try:
+    __version__ = _dist_version("nodus-native-memory-engine")
+except PackageNotFoundError:  # imported from a source tree that was never installed
+    __version__ = "0+unknown"
 
 # ─── try to load the Rust extension ──────────────────────────────────────────
 

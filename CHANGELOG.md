@@ -13,6 +13,12 @@ Versioning: [Semantic Versioning](https://semver.org)
 
 ### Changed
 
+- **The version is written once, in `Cargo.toml`** (#7). The compiled extension
+  reported `_core.__version__ == "0.1.0"` while the package was 0.1.1: the version
+  sat in five places as two numbers, and a test pinned the stale one. Now
+  `pyproject.toml` takes it from `Cargo.toml` (`dynamic`), `src/lib.rs` from
+  `CARGO_PKG_VERSION`, and `__version__` from the installed metadata; the tests
+  compare with the metadata and refuse a version literal in any of those files.
 - Packaging metadata: an SPDX `license = "MIT"` expression with `license-files`,
   keywords, `Typing :: Typed`, and an Issues link on PyPI.
 
