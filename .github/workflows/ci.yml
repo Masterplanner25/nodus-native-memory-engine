@@ -40,10 +40,15 @@ jobs:
       # maturin is the build backend, so an editable install compiles src/lib.rs.
       # The [nodus] extra brings nodus-lang for the no-new-opcodes invariant.
       - name: Install (builds the Rust extension)
-        run: python -m pip install -e ".[nodus]" pytest ruff==0.17.6
+        run: python -m pip install -e ".[nodus]" pytest ruff==0.17.6 mypy==2.1.0
 
       - name: Ruff
         run: python -m ruff check .
+
+      # The package ships py.typed and a stub for the compiled _core, so its
+      # types, the stub included, must check.
+      - name: Mypy
+        run: python -m mypy -p nodus_native_memory_engine --ignore-missing-imports
 
       # TestNativeExtensionLoaded requires the compiled extension, so this run
       # is on the native path; the parity tests compare it with the fallback.
@@ -85,6 +90,16 @@ jobs:
           maturin build --release --out dist --interpreter python3.11
           maturin sdist --out dist
           python -m twine check dist/*
+          python - <<'PY'
+          import glob, zipfile
+          whl = zipfile.ZipFile(glob.glob('dist/*.whl')[0])
+          names = whl.namelist()
+          for f in ('nodus_native_memory_engine/py.typed', 'nodus_native_memory_engine/_core.pyi'):
+              assert f in names, f'{f} missing from wheel'
+          meta = whl.read(next(n for n in names if n.endswith('.dist-info/METADATA'))).decode()
+          assert 'License-Expression: MIT' in meta, 'no SPDX license expression in METADATA'
+          print('wheel carries py.typed, _core.pyi and License-Expression: MIT')
+          PY
 
       - name: Installed wheel smoke test
         run: |

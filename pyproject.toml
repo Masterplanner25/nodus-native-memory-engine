@@ -7,19 +7,22 @@ name = "nodus-native-memory-engine"
 version = "0.1.1"
 description = "Native memory scoring, similarity, and traversal for Nodus"
 authors = [{ name = "Shawn Knight" }]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
+keywords = ["nodus", "memory", "similarity", "rust", "pyo3", "embeddings"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
 dependencies = []
 
@@ -30,6 +33,7 @@ nodus = ["nodus-lang>=4.0.0"]
 Homepage = "https://github.com/Masterplanner25/nodus-native-memory-engine"
 Repository = "https://github.com/Masterplanner25/nodus-native-memory-engine"
 Changelog = "https://github.com/Masterplanner25/nodus-native-memory-engine/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Masterplanner25/nodus-native-memory-engine/issues"
 
 [tool.maturin]
 python-source = "."
