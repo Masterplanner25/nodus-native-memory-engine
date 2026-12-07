@@ -1,9 +1,9 @@
 # nodus-native-memory-engine
 
-> **Status:** v0.1.1 — published on [PyPI](https://pypi.org/project/nodus-native-memory-engine/).
-> Only a `cp311-win_amd64` wheel has been published (for both 0.1.0 and 0.1.1), and
-> there is no sdist, so `pip install` works on **Windows x64 with CPython 3.11 only**.
-> On any other platform or Python version, build from source (see below).
+> **Status:** v0.2.0 — published on [PyPI](https://pypi.org/project/nodus-native-memory-engine/).
+> Wheels for **Linux** x86_64 and aarch64 (manylinux2014), **macOS** x86_64 and arm64,
+> and **Windows** x64, each working on every CPython 3.11 or later (abi3), plus an
+> sdist. 0.1.0 and 0.1.1 shipped a Windows/CPython 3.11 wheel only.
 
 Rust-accelerated memory scoring, similarity, and traversal for Nodus agents.
 
