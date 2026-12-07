@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 import pytest
-import nodus_native_memory_engine as e
 from nodus_native_memory_engine import (
     cosine_similarity,
     batch_cosine_similarity,

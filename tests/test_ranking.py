@@ -1,7 +1,6 @@
 """Combined ranking pipelines — rank_by_similarity and rank_blended."""
 from __future__ import annotations
 
-import pytest
 from nodus_native_memory_engine import (
     rank_by_similarity,
     rank_blended,

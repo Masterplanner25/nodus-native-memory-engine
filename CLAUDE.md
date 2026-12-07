@@ -34,8 +34,20 @@ PYTHONPATH="C:/dev/Coding Language/src" "C:/dev/Coding Language/.venv/Scripts/py
 ```
 
 The language repo's `.venv` has this package installed editable, so the suite runs
-against the `.pyd` already in the checkout. **There is no CI in this repo**; a local
-run is the only check before merge. `ruff check .` is not clean today.
+against the `.pyd` already in the checkout. Run the whole suite, ruff and `cargo fmt
+--check` before pushing.
+
+**CI** (`.github/workflows/ci.yml`, since 2026-12-06) runs one job, `test`, on Linux, on
+every push and PR. It installs the stable Rust toolchain, runs `cargo fmt --check`,
+builds the extension through an editable install of `.[nodus]` on Python 3.11 (the
+floor), runs ruff (pinned in CI; its rules are stated in `pyproject.toml`) and pytest
+on the native path, and repeats the build and pytest on 3.12 and 3.13. It then checks
+every public function on the pure-Python fallback with `_core` hidden, builds a wheel
+and sdist with maturin, runs `twine check`, and installs the wheel outside the
+checkout, where `is_native()` must be true. `cargo clippy -D warnings` is not a gate:
+it reports five findings today. `test` is the required status check on `main`, and
+the branch must be up to date with `main`. The protection applies to admins too.
+Renaming the job means changing the protection rule in the same change.
 
 **The suite requires the native extension.** `TestNativeExtensionLoaded` in
 `tests/test_invariants.py` asserts `is_native()` and fails without it. The rest of the

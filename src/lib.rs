@@ -211,11 +211,7 @@ fn rank_by_similarity(
         }
     }
     scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    Ok(scored
-        .into_iter()
-        .take(top_k)
-        .map(|(_, id)| id)
-        .collect())
+    Ok(scored.into_iter().take(top_k).map(|(_, id)| id).collect())
 }
 
 /// Combined scoring pipeline: for each node, compute a blended score from
