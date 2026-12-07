@@ -63,4 +63,5 @@ This is the contract that lets nodus-memory switch transparently between impleme
 `traverse_chain(map, start, max_depth)` returns at most `max_depth` nodes, including
 the start node. This matches nodus-memory's `recall_chain(key, max_depth=10)` semantics.
 The Rust loop runs `max_depth - 1` times (start node already in chain; each iteration
-adds one ancestor).
+adds one ancestor), and `max_depth = 0` returns an empty chain in both
+implementations (#8; both used to return the start node).

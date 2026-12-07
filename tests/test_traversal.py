@@ -100,3 +100,34 @@ class TestFallbackMatchesNative:
             native = would_create_cycle(m, child, parent)
             python = _py_would_create_cycle(m, child, parent)
             assert native == python, f"mismatch for ({child}, {parent}): native={native}, python={python}"
+
+
+# #8: D8 says at most max_depth nodes, start included; max_depth=0 returned one.
+
+# closes: #8
+@pytest.mark.parametrize("impl", [traverse_chain, _py_traverse_chain],
+                         ids=["public", "python"])
+def test_max_depth_zero_returns_no_nodes(impl):
+    m = _chain_map("root", "mid", "leaf")
+    assert impl(m, "leaf", 0) == []
+    assert impl({}, "orphan", 0) == []
+
+
+# closes: #8
+@pytest.mark.parametrize("depth, expected", [
+    (1, ["leaf"]),
+    (2, ["mid", "leaf"]),
+    (3, ["root", "mid", "leaf"]),
+    (4, ["root", "mid", "leaf"]),
+])
+def test_max_depth_is_the_node_count(depth, expected):
+    m = _chain_map("root", "mid", "leaf")
+    assert traverse_chain(m, "leaf", depth) == expected
+    assert _py_traverse_chain(m, "leaf", depth) == expected
+
+
+# closes: #8
+def test_native_and_python_agree_at_every_depth():
+    m = _chain_map(*[str(i) for i in range(6)])
+    for depth in range(0, 8):
+        assert traverse_chain(m, "5", depth) == _py_traverse_chain(m, "5", depth), depth

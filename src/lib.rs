@@ -119,6 +119,10 @@ fn traverse_chain(
     start_id: String,
     max_depth: usize,
 ) -> PyResult<Vec<String>> {
+    // D8: at most max_depth nodes, the start node included, so 0 means none (#8).
+    if max_depth == 0 {
+        return Ok(Vec::new());
+    }
     let mut chain: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     let mut current = start_id.clone();
