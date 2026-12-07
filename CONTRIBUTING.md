@@ -36,8 +36,8 @@ installed, `TestNoNewOpcodes` is skipped.
 ## Code style
 
 - Python 3.11+
-- Rust: edition 2021, PyO3 0.22.6 (affected by published advisories; upgrade tracked
-  in #11). Format with `cargo fmt`; CI runs `cargo fmt --check`
+- Rust: edition 2021, PyO3 0.29 (0.22 was affected by three published advisories,
+  #11). Format with `cargo fmt`; CI runs `cargo fmt --check`
 - Every operation must have both a Rust implementation (`src/lib.rs`) and a
   pure Python fallback (`nodus_native_memory_engine/__init__.py`)
 - `is_native()` must always be callable regardless of which path is active

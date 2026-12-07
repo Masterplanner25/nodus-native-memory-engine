@@ -39,6 +39,14 @@ Versioning: [Semantic Versioning](https://semver.org)
   it is a scalar. **Not additive:** code catching `OverflowError` sees `ValueError`,
   and the fallback now refuses inputs it used to compute with.
 
+### Security
+
+- **Built against PyO3 0.29.3** (#11). 0.22.6, which every release so far used, is
+  affected by GHSA-36hh-v3qg-5jq4 (high: out-of-bounds read in `PyList`/`PyTuple`
+  iterators' `nth`), GHSA-chgr-c6px-7xpp (medium) and GHSA-pph8-gcv7-4qj5 (low). The
+  extension calls none of those APIs directly, but PyO3's own code converts every
+  argument, so the dependency is upgraded rather than argued about.
+
 ## [0.1.1] — 2026-08-17
 
 ### Changed
