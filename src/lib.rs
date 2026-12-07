@@ -266,6 +266,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(would_create_cycle, m)?)?;
     m.add_function(wrap_pyfunction!(rank_by_similarity, m)?)?;
     m.add_function(wrap_pyfunction!(rank_blended, m)?)?;
-    m.add("__version__", "0.1.0")?;
+    // #7: from Cargo.toml, the one place the version is written.
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())
 }

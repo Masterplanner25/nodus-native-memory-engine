@@ -14,9 +14,13 @@ class TestNativeExtensionLoaded:
         from nodus_native_memory_engine import _core
         assert _core is not None
 
+    # closes: #7
     def test_core_version(self):
+        # It pinned the literal "0.1.0", so the suite could not see the core
+        # report 0.1.0 while the package was 0.1.1. Compared with the metadata.
+        import importlib.metadata
         from nodus_native_memory_engine import _core
-        assert _core.__version__ == "0.1.0"
+        assert _core.__version__ == importlib.metadata.version("nodus-native-memory-engine")
 
 
 class TestAllFunctionsExported:
@@ -166,3 +170,21 @@ class TestInstallRoundtrip:
         import nodus_native_memory_engine as e
         meta_version = importlib.metadata.version("nodus-native-memory-engine")
         assert e.__version__ == meta_version
+
+
+# closes: #7
+def test_the_version_is_written_in_cargo_toml_only():
+    # One source: pyproject takes it from Cargo.toml (dynamic), lib.rs from
+    # CARGO_PKG_VERSION, and __init__ from the installed metadata.
+    import pathlib
+    import re
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'^dynamic\s*=\s*\["version"\]', pyproject, re.M)
+    assert not re.search(r'^version\s*=', pyproject, re.M), "pyproject repeats the version"
+    lib = (root / "src" / "lib.rs").read_text(encoding="utf-8")
+    assert 'env!("CARGO_PKG_VERSION")' in lib
+    assert not re.search(r'"__version__",\s*"\d', lib), "lib.rs repeats the version"
+    init = (root / "nodus_native_memory_engine" / "__init__.py").read_text(encoding="utf-8")
+    assert not re.search(r'^__version__\s*=\s*"\d', init, re.M), "__init__ repeats the version"
