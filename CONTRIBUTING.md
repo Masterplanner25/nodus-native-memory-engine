@@ -37,7 +37,8 @@ installed, `TestNoNewOpcodes` is skipped.
 
 - Python 3.11+
 - Rust: edition 2021, PyO3 0.29 (0.22 was affected by three published advisories,
-  #11). Format with `cargo fmt`; CI runs `cargo fmt --check`
+  #11). Format with `cargo fmt`; CI runs `cargo fmt --check` and
+  `cargo clippy --release --all-targets -- -D warnings`
 - Every operation must have both a Rust implementation (`src/lib.rs`) and a
   pure Python fallback (`nodus_native_memory_engine/__init__.py`)
 - `is_native()` must always be callable regardless of which path is active
@@ -65,7 +66,7 @@ maintainer's.
 3. Add an entry under `## [Unreleased]` in `CHANGELOG.md`, in the same PR.
 4. Open a pull request saying what changes and why.
 5. CI (`.github/workflows/ci.yml`) runs the `test` job on Linux: `cargo fmt --check`,
-   a build of the extension, ruff, mypy, pytest on the native path on Python 3.11,
+   `cargo clippy -D warnings`, a build of the extension, ruff, mypy, pytest on the native path on Python 3.11,
    3.12 and 3.13, the fallback with the extension hidden, and a maturin wheel that
    must load natively. The PR can merge only when `test` passes and the branch is up
    to date with `main`. Use "Update branch" on the PR if it falls behind.
