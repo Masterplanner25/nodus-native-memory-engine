@@ -180,6 +180,10 @@ def test_the_version_is_written_in_cargo_toml_only():
     import re
 
     root = pathlib.Path(__file__).resolve().parents[1]
+    if not (root / "pyproject.toml").is_file():
+        # A check of the source tree. The wheel workflow runs these tests from a
+        # copy outside the checkout, against the installed wheel.
+        pytest.skip("source-tree check; the source tree is not next to the tests")
     pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(r'^dynamic\s*=\s*\["version"\]', pyproject, re.M)
     assert not re.search(r'^version\s*=', pyproject, re.M), "pyproject repeats the version"
