@@ -22,6 +22,14 @@ Versioning: [Semantic Versioning](https://semver.org)
 - Packaging metadata: an SPDX `license = "MIT"` expression with `license-files`,
   keywords, `Typing :: Typed`, and an Issues link on PyPI.
 
+### Fixed
+
+- **`traverse_chain(..., max_depth=0)` returns `[]`** (#8). Decision D8 says it returns
+  at most `max_depth` nodes, the start node included, but both the Rust path and the
+  Python fallback pushed the start node before checking, so depth 0 returned one
+  node. **Not additive:** a caller passing 0 now gets an empty chain. Negative depths
+  are part of #9.
+
 ## [0.1.1] — 2026-08-17
 
 ### Changed

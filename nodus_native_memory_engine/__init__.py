@@ -84,6 +84,9 @@ def _py_traverse_chain(
     start_id: str,
     max_depth: int,
 ) -> list[str]:
+    # D8: at most max_depth nodes, the start node included, so 0 means none (#8).
+    if max_depth == 0:
+        return []
     chain = [start_id]
     seen = {start_id}
     current = start_id
@@ -205,7 +208,8 @@ def traverse_chain(
     """Walk the causal chain from *start_id* to the root.
 
     *id_to_parent* maps each node ID to its parent ID (or None for roots).
-    Returns nodes ordered from oldest ancestor to *start_id*.
+    Returns at most *max_depth* nodes, the start node included, ordered from oldest
+    ancestor to *start_id*; ``max_depth=0`` returns ``[]`` (decision D8).
     Raises ValueError if a cycle is detected.
     """
     if _NATIVE:
