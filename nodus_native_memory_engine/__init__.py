@@ -26,10 +26,10 @@ __version__ = "0.1.1"
 # ─── try to load the Rust extension ──────────────────────────────────────────
 
 try:
-    from nodus_native_memory_engine import _core as _native
+    from . import _core as _native
     _NATIVE = True
 except ImportError:
-    _native = None
+    _native = None  # type: ignore[assignment]  # only read when _NATIVE is True
     _NATIVE = False
 
 

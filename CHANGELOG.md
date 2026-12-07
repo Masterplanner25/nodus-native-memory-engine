@@ -5,6 +5,17 @@ Versioning: [Semantic Versioning](https://semver.org)
 
 ## [Unreleased]
 
+### Added
+
+- **`py.typed`, and a type stub for the compiled extension** (`_core.pyi`). mypy is
+  clean on the package; CI runs it and checks the wheel ships both files. The
+  package's `__init__` imports `_core` relatively, which mypy needs to resolve it.
+
+### Changed
+
+- Packaging metadata: an SPDX `license = "MIT"` expression with `license-files`,
+  keywords, `Typing :: Typed`, and an Issues link on PyPI.
+
 ## [0.1.1] — 2026-08-17
 
 ### Changed

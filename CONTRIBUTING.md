@@ -15,8 +15,8 @@ cd nodus-native-memory-engine
 # Build Rust extension
 maturin develop --release
 
-# Test dependencies (there is no `dev` extra)
-pip install pytest "nodus-lang>=4.0.0"
+# Test and lint dependencies (there is no `dev` extra)
+pip install pytest "nodus-lang>=4.0.0" ruff==0.17.6 mypy==2.1.0
 
 # Run tests
 pytest tests/ -q
@@ -36,10 +36,13 @@ installed, `TestNoNewOpcodes` is skipped.
 ## Code style
 
 - Python 3.11+
-- Rust: edition 2021, PyO3 0.22.6
+- Rust: edition 2021, PyO3 0.22.6 (affected by published advisories; upgrade tracked
+  in #11). Format with `cargo fmt`; CI runs `cargo fmt --check`
 - Every operation must have both a Rust implementation (`src/lib.rs`) and a
   pure Python fallback (`nodus_native_memory_engine/__init__.py`)
 - `is_native()` must always be callable regardless of which path is active
+- `nodus_native_memory_engine/_core.pyi` is the type stub for `src/lib.rs`: change
+  it with any `#[pyfunction]` signature (the package ships `py.typed`)
 
 ## Test structure
 
@@ -53,8 +56,16 @@ installed, `TestNoNewOpcodes` is skipped.
 
 ## Submitting changes
 
-1. Fork the repo and create a branch from `main`
-2. Add matching tests for any new operation
-3. Ensure both Rust and pure Python paths are implemented
-4. Ensure `pytest tests/ -q` passes
-5. Open a pull request with a description of what changes and why
+`main` is protected. Every change goes through a pull request, including the
+maintainer's.
+
+1. Fork the repo, or create a branch from `main`.
+2. Add matching tests for any new operation, and implement both the Rust and the
+   pure-Python path.
+3. Add an entry under `## [Unreleased]` in `CHANGELOG.md`, in the same PR.
+4. Open a pull request saying what changes and why.
+5. CI (`.github/workflows/ci.yml`) runs the `test` job on Linux: `cargo fmt --check`,
+   a build of the extension, ruff, mypy, pytest on the native path on Python 3.11,
+   3.12 and 3.13, the fallback with the extension hidden, and a maturin wheel that
+   must load natively. The PR can merge only when `test` passes and the branch is up
+   to date with `main`. Use "Update branch" on the PR if it falls behind.
