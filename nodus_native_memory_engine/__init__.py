@@ -61,9 +61,33 @@ def _py_batch_cosine_similarity(query: list[float], matrix: list[list[float]]) -
     return [_py_cosine_similarity(query, row) for row in matrix]
 
 
+# ─── argument checks (#9) ─────────────────────────────────────────────────────
+#
+# The Rust signatures take u64/usize, so PyO3 refuses a negative count with
+# OverflowError and a float with TypeError, while the fallback computed with
+# both. Scalars are checked here in the public wrappers, before routing; the
+# fallback checks each node's counts itself (it is the slow path anyway); and a
+# native OverflowError from a batch is re-raised as ValueError. So for the same
+# input both paths raise TypeError for a non-int count and ValueError for a
+# negative one.
+
+def _require_count(name: str, value: object) -> None:
+    if not isinstance(value, int):
+        raise TypeError(f"{name} must be an int, got {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"{name} must be >= 0, got {value}")
+
+
+def _as_value_error(exc: OverflowError) -> ValueError:
+    return ValueError(f"a count, depth or top_k is negative or too large: {exc}")
+
+
 def _py_compute_weight(
     impact_score: float, usage_count: int, success_count: int, failure_count: int
 ) -> float:
+    _require_count("usage_count", usage_count)
+    _require_count("success_count", success_count)
+    _require_count("failure_count", failure_count)
     total = success_count + failure_count
     success_ratio = success_count / total if total > 0 else 0.0
     return impact_score * (1.0 + success_ratio) * math.log1p(usage_count)
@@ -181,6 +205,9 @@ def compute_weight(
     failure_count: int,
 ) -> float:
     """Compute ranking weight: impact * (1 + success_ratio) * log1p(usage)."""
+    _require_count("usage_count", usage_count)
+    _require_count("success_count", success_count)
+    _require_count("failure_count", failure_count)
     if _NATIVE:
         return _native.compute_weight(impact_score, usage_count, success_count, failure_count)
     return _py_compute_weight(impact_score, usage_count, success_count, failure_count)
@@ -189,14 +216,20 @@ def compute_weight(
 def batch_compute_weights(nodes: list[tuple[float, int, int, int]]) -> list[float]:
     """Compute weights for a batch of (impact, usage, success, failure) tuples."""
     if _NATIVE:
-        return _native.batch_compute_weights(nodes)
+        try:
+            return _native.batch_compute_weights(nodes)
+        except OverflowError as exc:
+            raise _as_value_error(exc) from exc
     return _py_batch_compute_weights(nodes)
 
 
 def argsort_by_weight(nodes: list[tuple[float, int, int, int]]) -> list[int]:
     """Return indices sorted by weight descending."""
     if _NATIVE:
-        return _native.argsort_by_weight(nodes)
+        try:
+            return _native.argsort_by_weight(nodes)
+        except OverflowError as exc:
+            raise _as_value_error(exc) from exc
     return _py_argsort_by_weight(nodes)
 
 
@@ -212,6 +245,7 @@ def traverse_chain(
     ancestor to *start_id*; ``max_depth=0`` returns ``[]`` (decision D8).
     Raises ValueError if a cycle is detected.
     """
+    _require_count("max_depth", max_depth)
     if _NATIVE:
         return _native.traverse_chain(id_to_parent, start_id, max_depth)
     return _py_traverse_chain(id_to_parent, start_id, max_depth)
@@ -239,6 +273,7 @@ def rank_by_similarity(
     *embeddings* is a list of (node_id, vector) pairs.
     Only nodes with cosine_similarity >= threshold are returned.
     """
+    _require_count("top_k", top_k)
     if _NATIVE:
         return _native.rank_by_similarity(query, embeddings, threshold, top_k)
     return _py_rank_by_similarity(query, embeddings, threshold, top_k)
@@ -256,8 +291,12 @@ def rank_blended(
     *sim_weight* blends cosine similarity (1.0) vs weight score (0.0).
     Returns node IDs sorted by blended score descending.
     """
+    _require_count("top_k", top_k)
     if _NATIVE:
-        return _native.rank_blended(nodes, query, sim_weight, top_k)
+        try:
+            return _native.rank_blended(nodes, query, sim_weight, top_k)
+        except OverflowError as exc:
+            raise _as_value_error(exc) from exc
     return _py_rank_blended(nodes, query, sim_weight, top_k)
 
 

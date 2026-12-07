@@ -188,3 +188,54 @@ def test_the_version_is_written_in_cargo_toml_only():
     assert not re.search(r'"__version__",\s*"\d', lib), "lib.rs repeats the version"
     init = (root / "nodus_native_memory_engine" / "__init__.py").read_text(encoding="utf-8")
     assert not re.search(r'^__version__\s*=\s*"\d', init, re.M), "__init__ repeats the version"
+
+
+# #9: invalid input raised different exception types on the two paths, or raised
+# on one and returned on the other. Each call below runs on the loaded path and
+# again with the Python fallback forced, and must raise the same type on both.
+
+_CHAIN = {"root": None, "mid": "root", "leaf": "mid"}
+
+_INVALID = [
+    ("compute_weight", (0.5, -1, 0, 0), ValueError),
+    ("compute_weight", (1.0, 5, -1, 0), ValueError),
+    ("compute_weight", (1.0, 5, 0, -1), ValueError),
+    ("compute_weight", (1.0, 2.5, 0, 0), TypeError),
+    ("batch_compute_weights", ([(1.0, -1, 0, 0)],), ValueError),
+    ("batch_compute_weights", ([(1.0, 2.5, 0, 0)],), TypeError),
+    ("argsort_by_weight", ([(1.0, 1, -2, 0)],), ValueError),
+    ("traverse_chain", (_CHAIN, "leaf", -1), ValueError),
+    ("traverse_chain", (_CHAIN, "leaf", 1.5), TypeError),
+    ("rank_by_similarity", ([1.0], [("a", [1.0])], 0.0, -1), ValueError),
+    ("rank_blended", ([("a", 0.5, 1, 0, 0, None)], [], 0.5, -1), ValueError),
+    ("rank_blended", ([("a", 0.5, -1, 0, 0, None)], [], 0.5, 5), ValueError),
+]
+
+
+@pytest.mark.parametrize("route", ["loaded", "python"])
+@pytest.mark.parametrize("name, args, expected", _INVALID,
+                         ids=[f"{n}-{i}" for i, (n, _, _) in enumerate(_INVALID)])
+# closes: #9
+def test_invalid_input_raises_the_same_type_on_both_paths(monkeypatch, route, name, args, expected):
+    import nodus_native_memory_engine as e
+
+    if route == "python":
+        monkeypatch.setattr(e, "_NATIVE", False)
+    with pytest.raises(expected):
+        getattr(e, name)(*args)
+
+
+# closes: #9
+def test_a_native_overflow_never_escapes_the_wrappers():
+    # OverflowError is what PyO3 raises for a negative u64; callers catching
+    # ValueError, the documented type, must see ValueError instead.
+    import nodus_native_memory_engine as e
+
+    if not e.is_native():
+        pytest.skip("needs the native extension")
+    for call in (lambda: e.batch_compute_weights([(1.0, -1, 0, 0)]),
+                 lambda: e.argsort_by_weight([(1.0, -1, 0, 0)]),
+                 lambda: e.rank_blended([("a", 0.5, -1, 0, 0, None)], [], 0.5, 5)):
+        with pytest.raises(ValueError) as raised:
+            call()
+        assert not isinstance(raised.value, OverflowError)
